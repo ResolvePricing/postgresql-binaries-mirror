@@ -1,21 +1,37 @@
 # postgresql-binaries-mirror
 
-Verified mirror of selected [theseus-rs/postgresql-binaries](https://github.com/theseus-rs/postgresql-binaries) release assets, consumed by `resolve-pricing-core` via mise's `github:` backend.
+Byte-identical mirror of [EnterpriseDB](https://www.enterprisedb.com/download-postgresql-binaries)
+PostgreSQL binaries, consumed by [`resolve-pricing-core`](https://github.com/ResolvePricing/resolve-pricing-core)
+via mise's `github:` backend.
 
 ## Why this exists
 
-Upstream is a single-maintainer project and GitHub release assets are mutable. Mirroring the assets into a repo we control removes upstream from the day-to-day trust path: developer machines only ever download from this mirror, pinned to sha256 checksums in `mise.lock`.
+EDB's binaries zips are the postgresql.org-endorsed binary channel for macOS and
+Windows. Mirroring them into a repo we control removes any third party from the
+day-to-day install path: developer machines and CI only ever download from here,
+pinned to sha256 checksums in the consumer's `mise.lock`. Assets are uploaded
+**byte-identical** to EDB's originals (renamed only), so each one stays
+independently verifiable — re-download the EDB zip named in the release notes and
+compare its sha256 to ours.
 
-Provenance of the mirrored assets:
-- **Linux / macOS**: built from postgresql.org source in upstream's public GitHub Actions.
-- **Windows**: upstream repackages EnterpriseDB's binary distribution (weaker provenance — no build from source).
+## Scope
 
-## Verification performed at mirror time
+- **macOS** (universal arm64 + x86_64) and **Windows x64** only.
+- No Linux: EDB ships no relocatable Linux archive, and the consumer uses the
+  official `postgres` Docker image for Linux CI/test.
+- The macOS zip is uploaded twice, under `aarch64-apple-darwin` and
+  `x86_64-apple-darwin` names (identical universal bytes), so mise's per-platform
+  autodetection resolves both.
 
-Each asset's sha256 was verified against upstream's published `.sha256` release assets **and** against the pins in `resolve-pricing-core/mise.lock` before upload. The `.sha256` files in each release here are regenerated from the verified local bytes, not copied from upstream.
+## Available versions
 
-## Bumping to a new version
+`16.14.0`, `17.9.0`, `18.4.0`. Each release's notes list the exact EDB source URLs
+and their sha256 hashes.
 
-Run `scripts/mirror-postgres-binaries.sh <version>` in `resolve-pricing-core`. It downloads the new assets from upstream, verifies them against upstream's published checksums, uploads them to a new release here, and prints the checksums to pin. Then update `mise.toml` and run `mise lock -p macos-arm64,macos-x64,linux-x64,windows-x64` and commit the `mise.lock` diff.
+## Adding / updating a version
 
-Do not upload assets to this repo by any other process.
+Run `scripts/mirror-postgres-binaries.sh <version>` in `resolve-pricing-core` — it
+downloads the EDB zips, records their hashes, and publishes a release here. Do not
+upload assets to this repo by any other process. Full procedure (including the
+consumer-side `mise.toml` / `mise.lock` update):
+[postgres-architecture.md §3.5.1](https://github.com/ResolvePricing/resolve-pricing-core/blob/main/docs/tech/postgres/postgres-architecture.md).
